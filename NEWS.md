@@ -1,5 +1,7 @@
 # poissonreg (development version)
 
+* `multi_predict()` for the `"glmnet"` engine now validates `type` and returns raw predictions for `type = "raw"` (#101).
+
 # poissonreg 1.0.2
 
 * Predictions via `multi_predict()` for glmnet models now correctly default to mean counts instead of the linear predictor (#89).

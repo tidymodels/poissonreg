@@ -19,3 +19,27 @@
       ! `penalty` should be a single numeric value.
       i `multi_predict()` can be used to get multiple predictions per row of data.
 
+# multi_predict() errors with wrong type
+
+    Code
+      multi_predict(mod, mtcars, type = "class")
+    Condition
+      Error in `multi_predict()`:
+      ! `type` must be one of "numeric" or "raw", not "class".
+
+---
+
+    Code
+      multi_predict(mod, mtcars, type = "conf_int")
+    Condition
+      Error in `multi_predict()`:
+      ! `type` must be one of "numeric" or "raw", not "conf_int".
+
+---
+
+    Code
+      multi_predict(mod, mtcars, type = c("numeric", "raw"))
+    Condition
+      Error in `multi_predict()`:
+      ! `type` must be a single string or `NULL`.
+
