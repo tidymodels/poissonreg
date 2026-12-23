@@ -85,6 +85,14 @@ predict_raw._fishnet <- function(object, new_data, opts = list(), ...) {
 #' @param penalty A numeric vector of penalty values.
 multi_predict._fishnet <-
   function(object, new_data, type = NULL, penalty = NULL, ...) {
+    if (is.null(type)) {
+      type <- "numeric"
+    }
+    if (!rlang::is_string(type)) {
+      rlang::abort("`type` must be a single string or `NULL`.")
+    }
+    type <- rlang::arg_match(type, c("numeric", "raw"))
+
     dots <- list(...)
 
     object$spec <- eval_args(object$spec)
@@ -98,9 +106,6 @@ multi_predict._fishnet <-
       }
     }
 
-    if (is.null(type)) {
-      type <- "numeric"
-    }
     if (type == "numeric") {
       # `glmnet:::predict.fishnet()` will receive `type = "response"`
       # via `parsnip:::predict_raw.model_fit` (#89)
@@ -115,6 +120,9 @@ multi_predict._fishnet <-
       penalty = penalty,
       multi = TRUE
     )
+    if (type == "raw") {
+      return(pred)
+    }
     param_key <- tibble(group = colnames(pred), penalty = penalty)
     pred <- as_tibble(pred)
     pred$.row <- seq_len(nrow(pred))

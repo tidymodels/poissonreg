@@ -158,15 +158,21 @@ test_that("predict() errors with multiple penalty values", {
 })
 
 test_that("multi_predict() errors with wrong type", {
-  skip("until fixed")
   skip_if_not_installed("glmnet")
   skip_if_not_installed("parsnip", minimum_version = "1.2.1.9003")
 
+  mod <- poisson_reg(penalty = 0.01) |>
+    set_engine("glmnet") |>
+    fit(mpg ~ ., data = mtcars)
+
   expect_snapshot(error = TRUE, {
-    poisson_reg(penalty = 0.01) |>
-      set_engine("glmnet") |>
-      fit(mpg ~ ., data = mtcars) |>
-      multi_predict(mtcars, type = "class")
+    multi_predict(mod, mtcars, type = "class")
+  })
+  expect_snapshot(error = TRUE, {
+    multi_predict(mod, mtcars, type = "conf_int")
+  })
+  expect_snapshot(error = TRUE, {
+    multi_predict(mod, mtcars, type = c("numeric", "raw"))
   })
 })
 
@@ -242,6 +248,43 @@ test_that("glmnet multi_predict(): type numeric", {
   expect_identical(f_pred_1, xy_pred_1)
   expect_identical(nrow(f_pred_1), 1L)
   expect_identical(nrow(f_pred_1$.pred[[1]]), 2L)
+})
+
+test_that("glmnet multi_predict(): type raw", {
+  skip_if_not_installed("glmnet")
+
+  data(seniors, package = "poissonreg", envir = rlang::current_env())
+  seniors_x <- model.matrix(~., data = seniors[, -4])[, -1]
+  seniors_y <- seniors$count
+
+  penalty_values <- c(0.01, 0.1)
+
+  exp_fit <- glmnet::glmnet(
+    x = seniors_x,
+    y = seniors_y,
+    family = "poisson",
+    alpha = 0.3
+  )
+  exp_pred <- predict(exp_fit, seniors_x, s = penalty_values)
+
+  spec <- poisson_reg(penalty = 0.123, mixture = 0.3) |> set_engine("glmnet")
+  f_fit <- fit(spec, count ~ ., data = seniors)
+  xy_fit <- fit_xy(spec, x = seniors_x, y = seniors_y)
+
+  f_pred <- multi_predict(
+    f_fit,
+    seniors,
+    type = "raw",
+    penalty = penalty_values
+  )
+  xy_pred <- multi_predict(
+    xy_fit,
+    seniors_x,
+    type = "raw",
+    penalty = penalty_values
+  )
+  expect_identical(f_pred, xy_pred)
+  expect_identical(f_pred, exp_pred)
 })
 
 test_that("glmnet prediction type NULL", {
